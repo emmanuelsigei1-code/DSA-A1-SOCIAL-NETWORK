@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Search Users</h2>
+    
+    <form method="POST" class="mb-4">
+        <div class="input-group">
+            <input type="text" class="form-control" name="query" 
+                   placeholder="Search by username..." value="{{ search_query }}">
+            <button class="btn btn-primary" type="submit">Search</button>
+        </div>
+    </form>
+    
+    {% if search_results %}
+    <h4>Results ({{ search_results|length }})</h4>
+    <div class="list-group">
+        {% for result in search_results %}
+        <a href="{{ url_for('profile', username=result) }}" class="list-group-item list-group-item-action">
+            <h5>{{ result }}</h5>
+            <p class="mb-0">Click to view profile</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% elif search_query %}
+    <div class="alert alert-info">No users found matching "{{ search_query }}"</div>
+    {% endif %}
+</div>
+{% endblock %}

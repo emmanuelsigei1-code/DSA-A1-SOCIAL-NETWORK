@@ -98,7 +98,7 @@ def menu():
             fm.display_network()
 
         elif choice == "4":
-            recs = recommend_friends(fm, current_user)
+            recs = recommend_friends(fm.network, current_user)
             print(Color.GREEN + "✨ Recommendations:" + Color.END, recs)
 
         elif choice == "5":

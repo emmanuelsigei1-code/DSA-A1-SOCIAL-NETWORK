@@ -27,8 +27,9 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "").strip()
 
-        if fm.login(username, password):
-            session["username"] = username
+        canonical_username = fm.login(username, password)
+        if canonical_username:
+            session["username"] = canonical_username
             flash("Login successful.", "success")
             return redirect(url_for("network"))
 
@@ -75,6 +76,71 @@ def network():
         user=user,
         network=fm.network,
     )
+
+
+@app.route("/feed", methods=["GET", "POST"])
+def feed():
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        caption = request.form.get("caption", "").strip()
+        image_url = request.form.get("image_url", "").strip()
+
+        if not caption and not image_url:
+            flash("Post caption or image URL is required.", "danger")
+        else:
+            fm.create_post(user, caption, image_url)
+            flash("Your post is live.", "success")
+            return redirect(url_for("feed"))
+
+    posts = fm.get_feed(user)
+    return render_template("feed.html", user=user, posts=posts)
+
+
+@app.route("/post/<int:post_id>/like", methods=["POST"])
+def like_post(post_id):
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+
+    fm.toggle_like(post_id, user)
+    return redirect(request.referrer or url_for("feed"))
+
+
+@app.route("/follow/<username>", methods=["POST"])
+def follow_user(username):
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+
+    if username == user:
+        flash("You cannot follow yourself.", "danger")
+    elif username not in fm.network:
+        flash("User not found.", "danger")
+    else:
+        fm.follow_user(user, username)
+        flash(f"You are now following {username}.", "success")
+
+    return redirect(url_for("profile", username=username))
+
+
+@app.route("/unfollow/<username>", methods=["POST"])
+def unfollow_user(username):
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+
+    if username == user:
+        flash("You cannot unfollow yourself.", "danger")
+    elif username not in fm.network:
+        flash("User not found.", "danger")
+    else:
+        fm.unfollow_user(user, username)
+        flash(f"You have unfollowed {username}.", "info")
+
+    return redirect(url_for("profile", username=username))
 
 
 @app.route("/send-request", methods=["POST"])
@@ -157,6 +223,176 @@ def delete_user():
             return redirect(url_for("login"))
 
     return redirect(url_for("network"))
+
+
+# ✅ NEW ROUTES FOR NEW FEATURES
+
+@app.route("/search", methods=["GET", "POST"])
+def search():
+    """Search for users by username"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    search_results = []
+    search_query = ""
+    
+    if request.method == "POST":
+        search_query = request.form.get("query", "").strip()
+        if search_query:
+            search_results = fm.search_users(search_query)
+    
+    return render_template(
+        "search.html",
+        user=user,
+        search_query=search_query,
+        results=search_results
+    )
+
+
+@app.route("/profile/<username>")
+def profile(username):
+    """View user profile"""
+    current_user = get_current_user()
+    if not current_user:
+        return redirect(url_for("login"))
+    
+    profile_data = fm.get_user_profile(username)
+    if not profile_data:
+        flash("User not found.", "danger")
+        return redirect(url_for("network"))
+    
+    mutual_count = fm.get_mutual_friends_count(current_user, username)
+    is_following = fm.is_following(current_user, username) if current_user != username else False
+    posts = fm.get_user_posts(username)
+    
+    return render_template(
+        "profile.html",
+        user=current_user,
+        profile_user=profile_data,
+        mutual_friends_count=mutual_count,
+        is_following=is_following,
+        posts=posts
+    )
+
+
+@app.route("/profile/edit", methods=["GET", "POST"])
+def edit_profile():
+    """Edit current user's profile"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    if request.method == "POST":
+        bio = request.form.get("bio", "").strip()
+        interests = request.form.get("interests", "").strip()
+        location = request.form.get("location", "").strip()
+        profile_picture = request.form.get("profile_picture", "").strip()
+        
+        fm.update_user_profile(user, bio, interests, location, profile_picture)
+        flash("Profile updated successfully.", "success")
+        return redirect(url_for("profile", username=user))
+    
+    profile_data = fm.get_user_profile(user)
+    return render_template("edit_profile.html", user=user, profile_data=profile_data)
+
+
+@app.route("/network-stats")
+def network_stats():
+    """View network statistics"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    stats = fm.get_network_statistics()
+    communities = fm.find_communities()
+    top_users = fm.get_most_connected_users(top_k=10)
+    
+    return render_template(
+        "network_stats.html",
+        user=user,
+        stats=stats,
+        communities=communities,
+        top_users=top_users
+    )
+
+
+@app.route("/mutual-friends/<other_user>")
+def mutual_friends(other_user):
+    """View mutual friends with another user"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    if other_user not in fm.network:
+        flash("User not found.", "danger")
+        return redirect(url_for("network"))
+    
+    mutual = fm.get_mutual_friends(user, other_user)
+    
+    return render_template(
+        "mutual_friends.html",
+        user=user,
+        other_user=other_user,
+        mutual_friends=mutual,
+        mutual_count=len(mutual)
+    )
+
+
+@app.route("/find-path/<target_user>")
+def find_path(target_user):
+    """Find the shortest path between current user and another user"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    if target_user not in fm.network:
+        flash("User not found.", "danger")
+        return redirect(url_for("network"))
+    
+    path = fm.find_path(user, target_user)
+    path_length = len(path) - 1 if path else None  # Number of hops
+    
+    return render_template(
+        "path_finder.html",
+        user=user,
+        target_user=target_user,
+        path=path,
+        path_length=path_length
+    )
+
+
+@app.route("/activity-log")
+def activity_log():
+    """View activity history"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    history = fm.get_activity_history()
+    
+    return render_template(
+        "activity_log.html",
+        user=user,
+        activity_history=history
+    )
+
+
+@app.route("/users-by-interests/<interests_query>")
+def users_by_interests(interests_query):
+    """Find users by shared interests"""
+    user = get_current_user()
+    if not user:
+        return redirect(url_for("login"))
+    
+    results = fm.get_users_by_interests(interests_query)
+    
+    return render_template(
+        "users_by_interests.html",
+        user=user,
+        interests_query=interests_query,
+        results=results
+    )
 
 
 if __name__ == "__main__":

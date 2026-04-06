@@ -12,8 +12,13 @@
         <h1>DSA Social Network</h1>
         {% if session.username %}
         <nav>
+          <a href="{{ url_for('feed') }}">Feed</a>
           <a href="{{ url_for('network') }}">Network</a>
           <a href="{{ url_for('recommendations') }}">Recommendations</a>
+          <a href="{{ url_for('profile', username=session.username) }}">Profile</a>
+          <a href="{{ url_for('search') }}">Search</a>
+          <a href="{{ url_for('network_stats') }}">Statistics</a>
+          <a href="{{ url_for('activity_log') }}">Activity</a>
           <a href="{{ url_for('logout') }}">Logout</a>
         </nav>
         {% endif %}

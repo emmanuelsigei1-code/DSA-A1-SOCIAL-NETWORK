@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Network Statistics</h2>
+    
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Total Users</h5>
+                    <p class="display-4">{{ stats.total_users }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Total Friendships</h5>
+                    <p class="display-4">{{ stats.total_friendships }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title">Isolated Users</h5>
+                    <p class="display-4">{{ stats.isolated_users }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Network Metrics</h5>
+                    <ul class="list-unstyled">
+                        <li><strong>Average Degree:</strong> {{ "%.2f"|format(stats.average_degree) }}</li>
+                        <li><strong>Network Density:</strong> {{ "%.4f"|format(stats.network_density) }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Communities</h5>
+                    <p>Detected {{ communities|length }} communities</p>
+                    <ul>
+                        {% for community in communities %}
+                        <li>Community with {{ community|length }} members</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Top 10 Most Connected Users (Influencers)</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Username</th>
+                                <th>Friends</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for username, degree in top_users %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><a href="{{ url_for('profile', username=username) }}">{{ username }}</a></td>
+                                <td><span class="badge bg-primary">{{ degree }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

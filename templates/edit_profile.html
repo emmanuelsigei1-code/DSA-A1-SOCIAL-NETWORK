@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6">
+            <h2>Edit Profile</h2>
+            
+            <form method="POST">
+                <div class="form-group mb-3">
+                    <label for="bio">Bio</label>
+                    <textarea class="form-control" id="bio" name="bio" rows="3" 
+                              placeholder="Tell us about yourself (up to 500 characters)">{{ profile_data.bio }}</textarea>
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label for="interests">Interests</label>
+                    <input type="text" class="form-control" id="interests" name="interests" 
+                           placeholder="e.g. Python, Web Development, Gaming"
+                           value="{{ profile_data.interests }}">
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label for="location">Location</label>
+                    <input type="text" class="form-control" id="location" name="location" 
+                           placeholder="City, Country" value="{{ profile_data.location }}">
+                </div>
+
+                <div class="form-group mb-3">
+                    <label for="profile_picture">Profile Picture URL</label>
+                    <input type="text" class="form-control" id="profile_picture" name="profile_picture"
+                           placeholder="https://example.com/image.jpg" value="{{ profile_data.profile_picture }}">
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a href="{{ url_for('profile', username=user) }}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

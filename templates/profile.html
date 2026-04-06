@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="profile-header card">
+    <div class="profile-summary">
+        <div class="profile-avatar">{{ profile_user.username[0]|upper }}</div>
+        <div class="profile-meta">
+            <h2>{{ profile_user.username }}</h2>
+            <p class="profile-stats">
+                <strong>{{ profile_user.followers_count }}</strong> followers
+                <strong>{{ profile_user.following_count }}</strong> following
+                <strong>{{ profile_user.friends_count }}</strong> friends
+            </p>
+            {% if profile_user.location %}
+            <p class="profile-line">{{ profile_user.location }}</p>
+            {% endif %}
+            {% if profile_user.bio %}
+            <p class="profile-line">{{ profile_user.bio }}</p>
+            {% endif %}
+            {% if profile_user.interests %}
+            <p class="profile-line"><strong>Interests:</strong> {{ profile_user.interests }}</p>
+            {% endif %}
+            <p class="profile-line small">Joined {{ profile_user.created_at }}</p>
+        </div>
+        <div class="profile-actions">
+            {% if user == profile_user.username %}
+            <a href="{{ url_for('edit_profile') }}" class="btn btn-primary">Edit Profile</a>
+            {% else %}
+                {% if is_following %}
+                <form method="post" action="{{ url_for('unfollow_user', username=profile_user.username) }}">
+                    <button class="btn btn-secondary">Unfollow</button>
+                </form>
+                {% else %}
+                <form method="post" action="{{ url_for('follow_user', username=profile_user.username) }}">
+                    <button class="btn btn-primary">Follow</button>
+                </form>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="profile-actions-row card">
+    <a href="{{ url_for('mutual_friends', other_user=profile_user.username) }}" class="btn btn-info">View Mutual Friends</a>
+    <a href="{{ url_for('find_path', target_user=profile_user.username) }}" class="btn btn-secondary">Find Path</a>
+</div>
+
+<div class="post-section card">
+    <h3>Posts</h3>
+    {% if posts %}
+    <div class="post-grid">
+        {% for post in posts %}
+        <div class="post-card">
+            <div class="post-card-header">
+                <strong>{{ post.author }}</strong>
+                <span>{{ post.created_at }}</span>
+            </div>
+            {% if post.image_url %}
+            <img src="{{ post.image_url }}" alt="Post image" class="post-image" />
+            {% endif %}
+            <p>{{ post.caption }}</p>
+            <div class="post-details">
+                <span>{{ post.likes_count }} likes</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p>No posts yet.</p>
+    {% endif %}
+</div>
+
+{% if profile_user.friends %}
+<div class="card friends-card">
+    <h3>Friends ({{ profile_user.friends|length }})</h3>
+    <div class="friends-grid">
+        {% for friend in profile_user.friends %}
+        <a href="{{ url_for('profile', username=friend) }}" class="friend-pill">{{ friend }}</a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Users by Interests</h2>
+    <p class="lead">Searching for users interested in: <strong>{{ interests_query }}</strong></p>
+    
+    {% if results %}
+    <div class="alert alert-success">
+        Found {{ results|length }} user(s)
+    </div>
+    
+    <div class="list-group">
+        {% for result in results %}
+        <a href="{{ url_for('profile', username=result) }}" class="list-group-item list-group-item-action">
+            <h5>{{ result }}</h5>
+            <p class="mb-0">Click to view profile</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        No users found with interests matching "{{ interests_query }}"
+    </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('search') }}" class="btn btn-secondary">Back to Search</a>
+        <a href="{{ url_for('network') }}" class="btn btn-secondary">Back to Network</a>
+    </div>
+</div>
+{% endblock %}

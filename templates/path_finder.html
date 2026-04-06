@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Shortest Path Finder</h2>
+    <p class="lead">Finding connection between <strong>{{ user }}</strong> and <strong>{{ target_user }}</strong></p>
+    
+    {% if path %}
+    <div class="alert alert-success">
+        <h5>Connection Found!</h5>
+        <p>Degrees of separation: <strong>{{ path_length }}</strong></p>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Path ({{ path|length }} people)</h5>
+            <div class="path-display">
+                {% for person in path %}
+                <div class="path-node">
+                    <a href="{{ url_for('profile', username=person) }}">{{ person }}</a>
+                    {% if not loop.last %}<span class="path-arrow">→</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <style>
+        .path-display {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .path-node a {
+            background-color: #007bff;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .path-node a:hover {
+            background-color: #0056b3;
+        }
+        .path-arrow {
+            font-weight: bold;
+            font-size: 18px;
+        }
+    </style>
+    {% else %}
+    <div class="alert alert-danger">
+        <h5>No Path Found</h5>
+        <p>{{ user }} and {{ target_user }} are not connected in the network.</p>
+    </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('profile', username=target_user) }}" class="btn btn-primary">
+            View {{ target_user }} Profile
+        </a>
+        <a href="{{ url_for('network') }}" class="btn btn-secondary">Back to Network</a>
+    </div>
+</div>
+{% endblock %}

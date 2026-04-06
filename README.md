@@ -1,33 +1,40 @@
 # Social Network App
 
-## How to open the project from GitHub
+## Overview
 
-1. Clone the repository:
+This project is a Python-based social network prototype with both a Flask web interface and a terminal-based CLI interface. It uses MySQL for persistent storage and an in-memory graph representation for fast network operations.
 
-```bash
-git clone https://github.com/6manusigei3/DSA-2.git
-cd DSA-2
-```
+The app supports:
+- user registration and login
+- posting and liking content
+- following and unfollowing users
+- searching users by username
+- editing user profiles
+- mutual friends and shortest path discovery
+- friend recommendations
+- network statistics and communities
+- activity logs
+- undoing friend actions
+- deleting users
 
-2. Install dependencies.
+## Requirements
 
-Option A (recommended): create a virtual environment first:
+- Python 3.8+
+- MySQL server
+- `mysql-connector-python`
+- `Flask`
+
+Install dependencies:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-Then install:
-
-```bash
 pip install -r requirements.txt
 ```
 
-3. Prepare the MySQL database.
+## Database Setup
 
-- Start your MySQL server.
-- Create the database and user:
+Start MySQL and create the database and user:
 
 ```sql
 CREATE DATABASE social_network;
@@ -36,228 +43,179 @@ GRANT ALL PRIVILEGES ON social_network.* TO 'social_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-- Create the required tables:
+The app will automatically create and update the required schema when `FriendManager` initializes.
 
-```sql
-CREATE TABLE users (
-  username VARCHAR(255) PRIMARY KEY,
-  password VARCHAR(255)
-);
+### Expected tables and columns
 
-CREATE TABLE friends (
-  user1 VARCHAR(255),
-  user2 VARCHAR(255)
-);
-```
+- `users`
+  - `username` VARCHAR(255) PRIMARY KEY
+  - `password` VARCHAR(255)
+  - `bio` VARCHAR(500)
+  - `interests` VARCHAR(255)
+  - `location` VARCHAR(100)
+  - `profile_picture` VARCHAR(255)
+  - `created_at` TIMESTAMP
 
-4. Start the web app:
+- `friends`
+  - `user1` VARCHAR(255)
+  - `user2` VARCHAR(255)
+
+- `follows`
+  - `follower` VARCHAR(255)
+  - `followee` VARCHAR(255)
+
+- `posts`
+  - `id` INT AUTO_INCREMENT PRIMARY KEY
+  - `author` VARCHAR(255)
+  - `caption` TEXT
+  - `image_url` VARCHAR(255)
+  - `created_at` TIMESTAMP
+
+- `likes`
+  - `id` INT AUTO_INCREMENT PRIMARY KEY
+  - `post_id` INT
+  - `username` VARCHAR(255)
+
+- `activity_log`
+  - `id` INT AUTO_INCREMENT PRIMARY KEY
+  - `action` VARCHAR(50)
+  - `user1` VARCHAR(255)
+  - `user2` VARCHAR(255)
+
+- `friend_requests`
+  - `id` INT AUTO_INCREMENT PRIMARY KEY
+  - `sender` VARCHAR(255)
+  - `receiver` VARCHAR(255)
+  - `status` ENUM('pending', 'accepted', 'rejected')
+
+## How to run
+
+### Web interface
 
 ```bash
 python3 app.py
 ```
 
-5. Open your browser at:
+Then visit:
 
 ```text
 http://127.0.0.1:5000
 ```
 
-This project is a small Python-based social network system that stores users and friendships in a MySQL database. It supports both a command-line interface and a Flask web interface. The app supports registration, login, friend requests, friendship acceptance, recommendations, undoing a friendship action, and deleting users.
+### CLI interface
+
+```bash
+python3 main.py
+```
 
 ## Project Structure
 
-- `main.py`
-  - Entry point for the application.
-  - Provides a CLI menu for authentication and social network operations.
-  - Uses ANSI colors for terminal display.
+- `app.py` — Flask web application routes and UI behavior
+- `main.py` — terminal CLI interface for core operations
+- `database/db_connection.py` — MySQL connectivity helper
+- `system/friend_manager.py` — main social graph, users, posts, follows, search, and analytics logic
+- `system/recommendation_engine.py` — friend recommendation logic using friends-of-friends
+- `templates/` — HTML views for the web app
+- `static/style.css` — web UI styling
 
-- `system/`
-  - `__init__.py` – package marker.
-  - `friend_manager.py` – core application logic for users, friendships, undo operations, and user deletion.
-  - `recommendation_engine.py` – computes friend recommendations from the current network.
+## Detailed Feature List
 
-- `database/`
-  - `__init__.py` – package marker.
-  - `db_connection.py` – database connection helper using `mysql.connector`.
+### Authentication
+- Register a new account with username and password
+- Login with existing credentials
+- Logout and session management via Flask
 
-- `structures/`
-  - Present in the project but not currently used by the main CLI flow.
+### Social graph
+- Accept friend requests and store friendships in `friends`
+- Undo the most recent friendship formation
+- Delete a user and remove all associated friendships, follows, and records
 
-- `tests/`
-  - Present in the project but not currently populated.
+### Following and feed
+- Follow and unfollow users
+- Create posts with text caption and optional image URL
+- View a personalized feed containing your posts and posts from users you follow
+- Like and unlike posts
 
-## System Design Process
+### Profiles and user discovery
+- Search users by username substring
+- View profile pages with bio, interests, location, friends count, follower count, and recent posts
+- Edit current user profile fields: bio, interests, location, and profile picture URL
+- Search users by shared interests
 
-### 1. Use Cases Generation
+### Network analytics
+- View overall network statistics including total users, friendships, average degree, density, and isolated users
+- Discover connected communities in the graph
+- Find the shortest friendship path between two users
+- View mutual friends with another user
+- Browse activity history for friend and follow actions
 
-The project supports these main use cases:
+### Recommendations
+- Suggest candidate friends using `system/recommendation_engine.py`
+- Recommendation logic is based on friends-of-friends that are not already direct friends
 
-- User registration and login.
-- Sending and accepting friend requests.
-- Viewing the friendship network.
-- Recommending friends based on friends-of-friends.
-- Undoing the last friendship action.
-- Deleting a user and removing their friendships.
-- Running either a CLI version (`main.py`) or a web version (`app.py`).
+## Core Implementation Notes
 
-### 2. Constraints and Analysis
+### `app.py`
 
-Important constraints and analysis decisions:
-
-- The system uses MySQL for persistent storage.
-- User data and friendships are stored in simple `users` and `friends` tables.
-- The in-memory representation is an adjacency list in `FriendManager`.
-- Passwords are stored in plaintext for this prototype, but hashing is recommended.
-- The app must run locally and requires a MySQL server.
-- The web interface is implemented with Flask and the CLI interface with Python terminal input.
-
-### 3. Basic Design
-
-The architecture includes:
-
-- `app.py` for the Flask web interface.
-- `main.py` for the terminal-based CLI interface.
-- `system/friend_manager.py` for core social network operations.
-- `system/recommendation_engine.py` for friend recommendations.
-- `database/db_connection.py` for MySQL connectivity.
-
-Data flow:
-
-- Controllers (`main.py` / `app.py`) call `FriendManager` methods.
-- `FriendManager` loads users and friendships from the database into an adjacency list.
-- Actions update both the in-memory graph and the database.
-
-### 4. Bottlenecks
-
-Current bottlenecks include:
-
-- Friend recommendations iterate friends-of-friends, which can grow in cost as the network grows.
-- `FriendManager` stores the whole network in memory, which is less efficient for very large data sets.
-- The app does not currently persist pending requests, so request handling is simulated.
-- Plaintext password storage is insecure and must be fixed for production.
-
-### 5. Scalability
-
-Planned improvements for better scalability:
-
-- Add a pending-requests table and use proper request state management.
-- Use hashed passwords and stronger authentication.
-- Add database indexes on `username` and friend columns.
-- Move graph operations to more efficient data structures or services for larger networks.
-- Use pagination and web UI caching for large network displays.
-- Consider a REST API backend and a separate frontend for better scaling.
-
-## Features
-
-- Register new users with username and password.
-- Login existing users.
-- Send friend requests (simulated command output).
-- Accept friend requests and store friendships in the database.
-- View the in-memory friendship network.
-- Recommend friends based on "friends of friends" logic.
-- Undo the last accepted friendship action.
-- Delete a user and all their friendships.
-
-## How It Works
-
-### `main.py`
-
-- Loads `FriendManager` from `system.friend_manager`.
-- Shows an authentication menu until a user logs in.
-- Displays a social network menu after login.
-- Routes user choices to appropriate methods.
+The Flask app supports:
+- `/login`, `/register`, `/logout`
+- `/network` dashboard
+- `/feed` and `/post/<post_id>/like`
+- `/follow/<username>` and `/unfollow/<username>`
+- `/send-request`, `/accept-request`
+- `/recommendations`
+- `/undo`
+- `/delete-user`
+- `/search`
+- `/profile/<username>` and `/profile/edit`
+- `/network-stats`
+- `/mutual-friends/<other_user>`
+- `/find-path/<target_user>`
+- `/activity-log`
+- `/users-by-interests/<interests_query>`
 
 ### `system/friend_manager.py`
 
-- Connects to MySQL through `database.db_connection.connect_db()`.
-- Loads all users and friendships into an in-memory graph structure.
-- `create_user(username, password)` inserts new users into the `users` table.
-- `login(username, password)` verifies credentials against the database.
-- `accept_request(sender, receiver)` creates a friendship record in the `friends` table and updates the in-memory graph.
-- `display_network()` prints each user and their friend list.
-- `delete_user(username)` removes the user from the in-memory graph and deletes their records from both `users` and `friends` tables.
-- `undo()` reverses the most recent friendship creation by deleting it from both memory and the database.
+Key responsibilities:
+- connect to MySQL using `database.db_connection.connect_db()`
+- create and migrate schema automatically
+- maintain `self.network` as an adjacency list for friendships
+- store `followers` and `following` relationships
+- create and manage posts and likes
+- search users and compute mutual friends
+- find shortest paths using BFS
+- compute network statistics and communities
+- update user profiles and query by interests
+- track action history for activity logs
 
 ### `system/recommendation_engine.py`
 
-- `recommend_friends(graph, user)` returns a sorted recommendation list.
-- Uses friends-of-friends scoring to recommend users not already friends with the current user.
+- Uses BFS out to two hops
+- Scores second-degree connections
+- Returns top recommendations prioritized by shared friend count
 
-### `database/db_connection.py`
+## Notes and Caveats
 
-- Connects to a MySQL server.
-- Current configuration:
-  - host: `localhost`
-  - user: `social_user`
-  - password: `1234`
-  - database: `social_network`
-  - `ssl_disabled=True`
+- Passwords are stored in plaintext in this prototype and should be hashed for production use.
+- Friend request persistence is not fully implemented; sending a friend request currently logs the action and the acceptance route creates the friendship.
+- The schema initializer in `FriendManager.ensure_schema()` will create missing tables and columns if needed.
+- The app assumes a locally running MySQL server using the configured credentials.
 
-## Database Schema
+## Dependencies
 
-The application expects at least two tables:
+- Flask
+- mysql-connector-python
 
-- `users`
-  - `username` (primary key or unique)
-  - `password`
-
-- `friends`
-  - `user1`
-  - `user2`
-
-Friendships are stored as pairs and loaded into an undirected in-memory graph.
-
-## Setup
-
-1. Install required Python package:
+## Quick start
 
 ```bash
-pip install mysql-connector-python
-```
-
-2. Create the MySQL database and user, for example:
-
-```sql
-CREATE DATABASE social_network;
-CREATE USER 'social_user'@'localhost' IDENTIFIED BY '1234';
-GRANT ALL PRIVILEGES ON social_network.* TO 'social_user'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-3. Create tables in `social_network`:
-
-```sql
-CREATE TABLE users (
-  username VARCHAR(255) PRIMARY KEY,
-  password VARCHAR(255)
-);
-
-CREATE TABLE friends (
-  user1 VARCHAR(255),
-  user2 VARCHAR(255)
-);
-```
-
-4. Install web dependencies and run the web app:
-
-```bash
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 python3 app.py
 ```
 
-5. Open your browser at `http://127.0.0.1:5000`.
-
-## Notes
-
-- Friendship request sending is currently simulated by printing a message.
-- The recommendation engine only suggests users who are friends of your friends and are not already direct friends.
-- Deleting a user removes them from both the local network and the database.
-
-## Data Structures and Algorithms
-
-This project is built around key DSA concepts:
-
-- **Hash table / map**
+Open `http://127.0.0.1:5000` and register a new user to begin.
   - `FriendManager.network` uses a Python dictionary for O(1) username lookups and adjacency mapping.
   - The database cursor also uses key-based lookup for user retrieval.
 - **Stack**

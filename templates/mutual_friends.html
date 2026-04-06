@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Mutual Friends</h2>
+    <p class="lead">Between <strong>{{ user }}</strong> and <strong>{{ other_user }}</strong></p>
+    
+    <div class="alert alert-info">
+        You have <strong>{{ mutual_count }}</strong> mutual friend(s)
+    </div>
+    
+    {% if mutual_friends %}
+    <div class="list-group">
+        {% for friend in mutual_friends %}
+        <a href="{{ url_for('profile', username=friend) }}" class="list-group-item list-group-item-action">
+            <h5>{{ friend }}</h5>
+            <p class="mb-0">Click to view profile</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        You don't have any mutual friends with {{ other_user }}
+    </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('profile', username=other_user) }}" class="btn btn-primary">
+            View {{ other_user }} Profile
+        </a>
+        <a href="{{ url_for('network') }}" class="btn btn-secondary">Back to Network</a>
+    </div>
+</div>
+{% endblock %}
